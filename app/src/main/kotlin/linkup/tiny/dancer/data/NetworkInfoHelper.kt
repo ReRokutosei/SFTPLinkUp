@@ -2,6 +2,7 @@ package linkup.tiny.dancer.data
 
 import java.net.Inet4Address
 import java.net.NetworkInterface
+import java.net.SocketException
 
 data class LocalEndpoint(
     val ifaceName: String,
@@ -13,7 +14,7 @@ object NetworkInfoHelper {
      * Lists non-loopback IPv4 addresses sorted so Wi-Fi/AP interfaces appear first
      * (useful when cellular and local wireless debugging Wi-Fi are both active).
      */
-    fun getLocalIpv4Addresses(): List<LocalEndpoint> = runCatching {
+    fun getLocalIpv4Addresses(): List<LocalEndpoint> = try {
         val result = mutableListOf<LocalEndpoint>()
         val interfaces = NetworkInterface.getNetworkInterfaces() ?: return emptyList()
         while (interfaces.hasMoreElements()) {
@@ -40,5 +41,7 @@ object NetworkInfoHelper {
                 else -> 4
             }
         }
-    }.getOrDefault(emptyList())
+    } catch (_: SocketException) {
+        emptyList()
+    }
 }

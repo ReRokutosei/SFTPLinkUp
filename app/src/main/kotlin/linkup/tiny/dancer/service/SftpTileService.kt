@@ -59,7 +59,7 @@ class SftpTileService : TileService() {
                     context,
                     ComponentName(context, SftpTileService::class.java),
                 )
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
             }
         }
     }

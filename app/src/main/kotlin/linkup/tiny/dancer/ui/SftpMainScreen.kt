@@ -1,5 +1,6 @@
 package linkup.tiny.dancer.ui
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -171,7 +172,9 @@ fun SftpMainScreen(
                             val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                                 data = "package:${context.packageName}".toUri()
                             }
-                            runCatching { context.startActivity(intent) }.onFailure {
+                            try {
+                                context.startActivity(intent)
+                            } catch (_: ActivityNotFoundException) {
                                 context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
                             }
                         },

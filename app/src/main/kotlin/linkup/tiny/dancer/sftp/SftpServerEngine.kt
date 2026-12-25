@@ -59,11 +59,7 @@ class SftpServerEngine(
         config.hostKeyFile.parent?.let { Files.createDirectories(it) }
 
         val hostKeyProvider = SimpleGeneratorHostKeyProvider(config.hostKeyFile).apply {
-            algorithm = if (SecurityUtils.isEDDSACurveSupported()) {
-                SecurityUtils.EDDSA
-            } else {
-                KeyUtils.EC_ALGORITHM
-            }
+            algorithm = SecurityUtils.EDDSA
         }
         val keyPairs = hostKeyProvider.loadKeys(null)
         hostKeyFingerprint = keyPairs.firstOrNull()?.public?.let { KeyUtils.getFingerPrint(it) }.orEmpty()
@@ -133,7 +129,7 @@ class SftpServerEngine(
         onClientsChanged(emptyList())
         try {
             current.stop(true)
-        } catch (_: Throwable) {
+        } catch (_: Exception) {
         }
     }
 

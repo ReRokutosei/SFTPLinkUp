@@ -1,0 +1,54 @@
+# SFTP Link Up
+
+Minimal local-LAN SFTP server for Android (`linkup.tiny.dancer`).
+
+- **UI**: Jetpack Compose + [Miuix](https://github.com/compose-miuix-ui/miuix) (follows system light/dark, English & Simplified Chinese)
+- **Engine**: Apache MINA SSHD `2.21.0` (`sshd-core` + `sshd-sftp` + `eddsa`)
+- **SDK**: `minSdk 34`, `targetSdk 37`
+
+## Features
+
+- Persistent Ed25519 host key (`noBackupFilesDir/sftp_host_key`)
+- Password and OpenSSH public key authentication (password login can be disabled for key-only access)
+- Exact second-precision `mtime` preservation (avoids GNOME GVFS FTP timezone bugs)
+- Optional read-only mode (blocks upload, mkdir, rename, delete)
+- `specialUse` foreground service notification with Stop action and Quick Settings tile
+- Info dialog showing engine version and copyable host key fingerprint
+- Local IPv4 endpoint list prioritizing wireless debugging hotspots (`192.168.50.*`) and Wi-Fi interfaces
+
+## Requirements
+
+On Android 17 (`targetSdk 37`), grant:
+- **All files access** (`MANAGE_EXTERNAL_STORAGE`)
+- **Local network access** (`ACCESS_LOCAL_NETWORK`)
+
+## Build
+
+```bash
+# Run unit tests (real end-to-end SFTP tests on localhost) and build debug APK
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+# Build signed release APK (requires gitignored store.properties and keystore)
+./gradlew :app:assembleRelease
+```
+
+## Release Signing
+
+Create a gitignored `store.properties` in the project root:
+
+```properties
+storeFile=release.jks
+storePassword=<password>
+keyAlias=<alias>
+keyPassword=<password>
+```
+
+APK signing enables v2 and v3 schemes (`v1` disabled). Keep `store.properties` and `*.jks` out of version control.
+
+## Connecting from Linux
+
+```bash
+sftp -P 2222 linkup@<phone-ip>
+# or mount directly in GNOME Files (Nautilus):
+nautilus sftp://linkup@<phone-ip>:2222
+```
