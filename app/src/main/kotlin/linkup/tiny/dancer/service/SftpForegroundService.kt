@@ -1,0 +1,258 @@
+package linkup.tiny.dancer.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.Manifest
+import android.os.Environment
+import android.os.IBinder
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import linkup.tiny.dancer.MainActivity
+import linkup.tiny.dancer.R
+import linkup.tiny.dancer.data.NetworkInfoHelper
+import linkup.tiny.dancer.data.ServerPrefs
+import linkup.tiny.dancer.sftp.SftpEngineConfig
+import linkup.tiny.dancer.sftp.SftpServerEngine
+import linkup.tiny.dancer.sftp.SftpServerStatus
+import linkup.tiny.dancer.sftp.SftpStateHub
+import linkup.tiny.dancer.sftp.SshAuthorizedKeys
+import java.io.File
+import java.time.Instant
+
+class SftpForegroundService : Service() {
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lifecycleMutex = Mutex()
+    private var engine: SftpServerEngine? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        ensureNotificationChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                serviceScope.launch {
+                    stopEngine()
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+            }
+            ACTION_RESTART -> {
+                startForegroundInternal(getString(R.string.notification_starting))
+                serviceScope.launch {
+                    stopEngine()
+                    startEngine()
+                }
+            }
+            else -> {
+                startForegroundInternal(getString(R.string.notification_starting))
+                serviceScope.launch { startEngine() }
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        val current = engine
+        engine = null
+        current?.stop()
+        if (SftpStateHub.status.value !is SftpServerStatus.Error) {
+            SftpStateHub.update(SftpServerStatus.Stopped)
+        }
+        SftpTileService.requestSync(this)
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    private suspend fun startEngine() = lifecycleMutex.withLock {
+        if (engine != null) return@withLock
+        if (!Environment.isExternalStorageManager()) {
+            failStart(getString(R.string.error_storage_permission_missing))
+            return@withLock
+        }
+        if (ContextCompat.checkSelfPermission(
+                this@SftpForegroundService,
+                Manifest.permission.ACCESS_LOCAL_NETWORK,
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            failStart(getString(R.string.error_local_network_permission_missing))
+            return@withLock
+        }
+
+        val prefs = ServerPrefs(this@SftpForegroundService)
+        val settings = prefs.snapshot()
+        val parsedKeys = SshAuthorizedKeys.parse(settings.authorizedKeys)
+        if (!settings.passwordAuthEnabled && parsedKeys.keys.isEmpty()) {
+            failStart(getString(R.string.error_no_auth_method))
+            return@withLock
+        }
+
+        val rootFile = File(settings.rootDir)
+        if (!rootFile.isDirectory) {
+            failStart(getString(R.string.error_root_missing, settings.rootDir))
+            return@withLock
+        }
+
+        SftpStateHub.update(SftpServerStatus.Starting)
+        SftpTileService.requestSync(this@SftpForegroundService)
+
+        try {
+            val hostKeyFile = File(noBackupFilesDir, "sftp_host_key").toPath()
+            val newEngine = SftpServerEngine(
+                config = SftpEngineConfig(
+                    bindHost = "0.0.0.0",
+                    port = settings.port,
+                    username = settings.username,
+                    password = settings.password,
+                    passwordAuthEnabled = settings.passwordAuthEnabled,
+                    authorizedKeys = parsedKeys.keys,
+                    rootDir = rootFile.toPath(),
+                    hostKeyFile = hostKeyFile,
+                    homeDir = filesDir.toPath(),
+                    readOnly = settings.readOnly,
+                ),
+                onClientsChanged = { clients ->
+                    SftpStateHub.updateClients(clients)
+                },
+                onSessionError = { err ->
+                    Log.w(TAG, "SFTP session error: ${err.message}", err)
+                },
+            )
+            newEngine.start()
+            engine = newEngine
+
+            val runningStatus = SftpServerStatus.Running(
+                port = newEngine.boundPort,
+                startedAt = Instant.now(),
+                hostKeyFingerprint = newEngine.hostKeyFingerprint,
+            )
+            SftpStateHub.update(runningStatus)
+            SftpTileService.requestSync(this@SftpForegroundService)
+
+            val primaryIp = NetworkInfoHelper.getLocalIpv4Addresses().firstOrNull()?.ipv4
+            val contentText = if (primaryIp != null) {
+                "sftp://${settings.username}@$primaryIp:${newEngine.boundPort}"
+            } else {
+                getString(R.string.notification_running_port, newEngine.boundPort)
+            }
+            updateNotification(contentText)
+            Log.i(TAG, "SFTP server started on port ${newEngine.boundPort}")
+        } catch (t: Throwable) {
+            Log.e(TAG, "Failed to start SFTP server", t)
+            failStart(t.message ?: t.javaClass.simpleName)
+        }
+    }
+
+    private suspend fun stopEngine() = lifecycleMutex.withLock {
+        val current = engine
+        engine = null
+        current?.stop()
+        SftpStateHub.update(SftpServerStatus.Stopped)
+        SftpTileService.requestSync(this@SftpForegroundService)
+    }
+
+    private fun failStart(reason: String) {
+        SftpStateHub.update(SftpServerStatus.Error(reason))
+        SftpTileService.requestSync(this)
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun startForegroundInternal(contentText: String) {
+        startForeground(
+            NOTIFICATION_ID,
+            buildNotification(contentText),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+        )
+    }
+
+    private fun updateNotification(contentText: String) {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        nm.notify(NOTIFICATION_ID, buildNotification(contentText))
+    }
+
+    private fun buildNotification(contentText: String): Notification {
+        val openIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val stopIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, SftpForegroundService::class.java).apply { action = ACTION_STOP },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_sftp)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(contentText)
+            .setContentIntent(openIntent)
+            .setOngoing(true)
+            .setSilent(true)
+            .addAction(0, getString(R.string.action_stop), stopIntent)
+            .build()
+    }
+
+    private fun ensureNotificationChannel() {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.notification_channel_name),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            setShowBadge(false)
+        }
+        nm.createNotificationChannel(channel)
+    }
+
+    companion object {
+        private const val TAG = "SftpForegroundService"
+        private const val CHANNEL_ID = "sftp_server_channel"
+        private const val NOTIFICATION_ID = 1001
+
+        const val ACTION_START = "linkup.tiny.dancer.action.START"
+        const val ACTION_STOP = "linkup.tiny.dancer.action.STOP"
+        const val ACTION_RESTART = "linkup.tiny.dancer.action.RESTART"
+
+        fun start(context: Context) {
+            val intent = Intent(context, SftpForegroundService::class.java).apply {
+                action = ACTION_START
+            }
+            context.startForegroundService(intent)
+        }
+
+        fun stop(context: Context) {
+            val intent = Intent(context, SftpForegroundService::class.java).apply {
+                action = ACTION_STOP
+            }
+            context.startService(intent)
+        }
+
+        fun restart(context: Context) {
+            val intent = Intent(context, SftpForegroundService::class.java).apply {
+                action = ACTION_RESTART
+            }
+            context.startForegroundService(intent)
+        }
+    }
+}

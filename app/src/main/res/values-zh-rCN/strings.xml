@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SFTP Link Up</string>
+
+    <string name="action_start">启动服务</string>
+    <string name="action_stop">停止服务</string>
+    <string name="action_copy">复制</string>
+    <string name="action_show">显示</string>
+    <string name="action_hide">隐藏</string>
+    <string name="action_save">保存</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_close">关闭</string>
+    <string name="action_regenerate">重置</string>
+    <string name="action_grant">去授权</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_info">信息</string>
+
+    <string name="status_running">运行中</string>
+    <string name="status_starting">正在启动…</string>
+    <string name="status_stopped">已停止</string>
+    <string name="status_error">启动失败</string>
+    <string name="status_port_format">端口 %1$d</string>
+    <string name="status_uptime_format">已运行 %1$s</string>
+
+    <string name="permission_title">需要所有文件访问权限</string>
+    <string name="permission_summary">授权后，客户端才能浏览与传输存储文件</string>
+    <string name="local_network_permission_title">需要局域网访问权限</string>
+    <string name="local_network_permission_summary">授权后，局域网设备才能访问 SFTP 端口</string>
+
+    <string name="section_connection">连接地址</string>
+    <string name="section_clients">活跃连接</string>
+    <string name="section_auth">身份认证</string>
+    <string name="section_server">服务设置</string>
+
+    <string name="no_local_ip">未检测到局域网或 Wi-Fi 地址</string>
+    <string name="clients_empty">暂无连接</string>
+    <string name="copied_toast">已复制：%1$s</string>
+
+    <string name="pref_username">用户名</string>
+    <string name="pref_password">密码</string>
+    <string name="pref_password_masked">••••••••••••</string>
+    <string name="pref_password_auth">密码登录</string>
+    <string name="pref_password_auth_summary">添加公钥后可关闭，仅允许免密登录</string>
+    <string name="pref_authorized_keys">SSH 公钥</string>
+    <string name="pref_authorized_keys_empty">未配置</string>
+    <string name="pref_authorized_keys_count">已加载 %1$d 条公钥</string>
+    <string name="pref_authorized_keys_invalid">已加载 %1$d 条（%2$d 行无效）</string>
+    <string name="pref_authorized_keys_hint">每行一个 OpenSSH 公钥（ed25519 / ecdsa / rsa）</string>
+
+    <string name="pref_port">端口</string>
+    <string name="pref_port_hint">1024–65535</string>
+    <string name="pref_root_dir">根目录</string>
+    <string name="pref_read_only">只读模式</string>
+    <string name="pref_read_only_summary">禁止上传、新建、重命名与删除</string>
+
+    <string name="info_fingerprint_label">主机指纹</string>
+    <string name="info_fingerprint_unavailable">启动服务后可查看主机指纹</string>
+
+    <string name="notification_channel_name">SFTP 服务</string>
+    <string name="notification_starting">正在启动 SFTP 服务…</string>
+    <string name="notification_running_port">正在监听端口 %1$d</string>
+
+    <string name="error_storage_permission_missing">请先授予「所有文件访问权限」</string>
+    <string name="error_local_network_permission_missing">请先授予「局域网访问权限」</string>
+    <string name="error_no_auth_method">请开启密码登录，或至少添加一条有效公钥</string>
+    <string name="error_root_missing">根目录不存在：%1$s</string>
+    <string name="error_invalid_port">端口须在 1024 到 65535 之间</string>
+    <string name="restart_hint">已保存并重启服务</string>
+</resources>

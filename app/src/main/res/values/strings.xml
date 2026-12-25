@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SFTP Link Up</string>
+
+    <string name="action_start">Start</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_show">Show</string>
+    <string name="action_hide">Hide</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_regenerate">Reset</string>
+    <string name="action_grant">Grant</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_info">Info</string>
+
+    <string name="status_running">Running</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_stopped">Stopped</string>
+    <string name="status_error">Start failed</string>
+    <string name="status_port_format">Port %1$d</string>
+    <string name="status_uptime_format">Uptime %1$s</string>
+
+    <string name="permission_title">All files access required</string>
+    <string name="permission_summary">Allow file access so clients can browse storage</string>
+    <string name="local_network_permission_title">Local network access required</string>
+    <string name="local_network_permission_summary">Allow LAN access so devices can reach the SFTP port</string>
+
+    <string name="section_connection">Connection</string>
+    <string name="section_clients">Clients</string>
+    <string name="section_auth">Authentication</string>
+    <string name="section_server">Server</string>
+
+    <string name="no_local_ip">No LAN or Wi-Fi IPv4 address</string>
+    <string name="clients_empty">No active connections</string>
+    <string name="copied_toast">Copied: %1$s</string>
+
+    <string name="pref_username">Username</string>
+    <string name="pref_password">Password</string>
+    <string name="pref_password_masked">••••••••••••</string>
+    <string name="pref_password_auth">Password login</string>
+    <string name="pref_password_auth_summary">Turn off after adding SSH keys for key-only access</string>
+    <string name="pref_authorized_keys">SSH public keys</string>
+    <string name="pref_authorized_keys_empty">Not configured</string>
+    <string name="pref_authorized_keys_count">%1$d key(s) loaded</string>
+    <string name="pref_authorized_keys_invalid">%1$d loaded (%2$d invalid line(s))</string>
+    <string name="pref_authorized_keys_hint">One OpenSSH public key per line (ed25519 / ecdsa / rsa)</string>
+
+    <string name="pref_port">Port</string>
+    <string name="pref_port_hint">1024–65535</string>
+    <string name="pref_root_dir">Root directory</string>
+    <string name="pref_read_only">Read-only</string>
+    <string name="pref_read_only_summary">Block uploads, mkdir, rename, and delete</string>
+
+    <string name="info_engine" translatable="false">Based on Apache MINA SSHD 2.21.0</string>
+    <string name="info_fingerprint_label">Host key fingerprint</string>
+    <string name="info_fingerprint_unavailable">Start the server to view the host key fingerprint</string>
+
+    <string name="notification_channel_name">SFTP Server</string>
+    <string name="notification_starting">Starting SFTP server…</string>
+    <string name="notification_running_port">Listening on port %1$d</string>
+
+    <string name="error_storage_permission_missing">Grant all files access first</string>
+    <string name="error_local_network_permission_missing">Grant local network access first</string>
+    <string name="error_no_auth_method">Enable password login or add a valid SSH key</string>
+    <string name="error_root_missing">Root directory not found: %1$s</string>
+    <string name="error_invalid_port">Port must be between 1024 and 65535</string>
+    <string name="restart_hint">Saved and restarted</string>
+</resources>
