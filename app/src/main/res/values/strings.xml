@@ -26,6 +26,8 @@
     <string name="permission_summary">Allow file access so clients can browse storage</string>
     <string name="local_network_permission_title">Local network access required</string>
     <string name="local_network_permission_summary">Allow LAN access so devices can reach the SFTP port</string>
+    <string name="battery_optimization_title">Ignore battery optimization</string>
+    <string name="battery_optimization_summary">Prevent disconnects in background (no autostart after stop)</string>
 
     <string name="section_connection">Connection</string>
     <string name="section_clients">Clients</string>

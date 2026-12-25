@@ -26,6 +26,8 @@
     <string name="permission_summary">授权后，客户端才能浏览与传输存储文件</string>
     <string name="local_network_permission_title">需要局域网访问权限</string>
     <string name="local_network_permission_summary">授权后，局域网设备才能访问 SFTP 端口</string>
+    <string name="battery_optimization_title">忽略电池优化</string>
+    <string name="battery_optimization_summary">防止切后台断连（停止服务后不会自启）</string>
 
     <string name="section_connection">连接地址</string>
     <string name="section_clients">活跃连接</string>

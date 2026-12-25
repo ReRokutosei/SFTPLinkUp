@@ -13,6 +13,7 @@ Minimal local-LAN SFTP server for Android (`linkup.tiny.dancer`).
 - Exact second-precision `mtime` preservation (avoids GNOME GVFS FTP timezone bugs)
 - Optional read-only mode (blocks upload, mkdir, rename, delete)
 - `specialUse` foreground service notification with Stop action and Quick Settings tile
+- Runtime `PARTIAL_WAKE_LOCK` + `WifiLock(WIFI_MODE_FULL_LOW_LATENCY)` while running (released immediately on stop; no autostart)
 - Info dialog showing engine version and copyable host key fingerprint
 - Local IPv4 endpoint list prioritizing wireless debugging hotspots (`192.168.50.*`) and Wi-Fi interfaces
 
@@ -21,6 +22,7 @@ Minimal local-LAN SFTP server for Android (`linkup.tiny.dancer`).
 On Android 17 (`targetSdk 37`), grant:
 - **All files access** (`MANAGE_EXTERNAL_STORAGE`)
 - **Local network access** (`ACCESS_LOCAL_NETWORK`)
+- Optional: **Ignore battery optimization** (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) to avoid background disconnects
 
 ## Build
 

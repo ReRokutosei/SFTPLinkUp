@@ -10,8 +10,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.Manifest
+import android.net.wifi.WifiManager
 import android.os.Environment
 import android.os.IBinder
+import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -38,6 +40,8 @@ class SftpForegroundService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lifecycleMutex = Mutex()
     private var engine: SftpServerEngine? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -74,6 +78,7 @@ class SftpForegroundService : Service() {
         val current = engine
         engine = null
         current?.stop()
+        releaseLocks()
         if (SftpStateHub.status.value !is SftpServerStatus.Error) {
             SftpStateHub.update(SftpServerStatus.Stopped)
         }
@@ -138,6 +143,7 @@ class SftpForegroundService : Service() {
             )
             newEngine.start()
             engine = newEngine
+            acquireLocks()
 
             val runningStatus = SftpServerStatus.Running(
                 port = newEngine.boundPort,
@@ -165,11 +171,63 @@ class SftpForegroundService : Service() {
         val current = engine
         engine = null
         current?.stop()
+        releaseLocks()
         SftpStateHub.update(SftpServerStatus.Stopped)
         SftpTileService.requestSync(this@SftpForegroundService)
     }
 
+    private fun acquireLocks() {
+        try {
+            if (wakeLock == null) {
+                val pm = getSystemService(PowerManager::class.java)
+                wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)?.apply {
+                    setReferenceCounted(false)
+                }
+            }
+            if (wakeLock?.isHeld == false) {
+                wakeLock?.acquire()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to acquire WakeLock", e)
+        }
+
+        try {
+            if (wifiLock == null) {
+                val wm = applicationContext.getSystemService(WifiManager::class.java)
+                wifiLock = wm?.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, WIFI_LOCK_TAG)?.apply {
+                    setReferenceCounted(false)
+                }
+            }
+            if (wifiLock?.isHeld == false) {
+                wifiLock?.acquire()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to acquire WifiLock", e)
+        }
+    }
+
+    private fun releaseLocks() {
+        try {
+            if (wakeLock?.isHeld == true) {
+                wakeLock?.release()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to release WakeLock", e)
+        }
+        wakeLock = null
+
+        try {
+            if (wifiLock?.isHeld == true) {
+                wifiLock?.release()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to release WifiLock", e)
+        }
+        wifiLock = null
+    }
+
     private fun failStart(reason: String) {
+        releaseLocks()
         SftpStateHub.update(SftpServerStatus.Error(reason))
         SftpTileService.requestSync(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -227,6 +285,8 @@ class SftpForegroundService : Service() {
 
     companion object {
         private const val TAG = "SftpForegroundService"
+        private const val WAKE_LOCK_TAG = "SftpLinkUp::ServerLock"
+        private const val WIFI_LOCK_TAG = "SftpLinkUp::WifiLock"
         private const val CHANNEL_ID = "sftp_server_channel"
         private const val NOTIFICATION_ID = 1001
 

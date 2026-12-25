@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
 import android.os.Environment
+import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +41,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _hasLocalNetworkPermission = MutableStateFlow(checkLocalNetworkPermission(application))
     val hasLocalNetworkPermission: StateFlow<Boolean> = _hasLocalNetworkPermission.asStateFlow()
 
+    private val _isIgnoringBatteryOptimizations = MutableStateFlow(checkBatteryOptimizationIgnored(application))
+    val isIgnoringBatteryOptimizations: StateFlow<Boolean> = _isIgnoringBatteryOptimizations.asStateFlow()
+
     private val _keySummary = MutableStateFlow(computeKeySummary(_settings.value.authorizedKeys))
     val keySummary: StateFlow<KeySummary> = _keySummary.asStateFlow()
 
@@ -47,6 +51,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val app = getApplication<Application>()
         _hasStoragePermission.value = Environment.isExternalStorageManager()
         _hasLocalNetworkPermission.value = checkLocalNetworkPermission(app)
+        _isIgnoringBatteryOptimizations.value = checkBatteryOptimizationIgnored(app)
         _endpoints.value = NetworkInfoHelper.getLocalIpv4Addresses()
         val snap = prefs.snapshot()
         _settings.value = snap
@@ -122,6 +127,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             app,
             Manifest.permission.ACCESS_LOCAL_NETWORK,
         ) == PackageManager.PERMISSION_GRANTED
+
+    private fun checkBatteryOptimizationIgnored(app: Application): Boolean =
+        app.getSystemService(PowerManager::class.java)
+            ?.isIgnoringBatteryOptimizations(app.packageName)
+            ?: true
 
     private fun computeKeySummary(raw: String): KeySummary {
         val parsed = SshAuthorizedKeys.parse(raw)

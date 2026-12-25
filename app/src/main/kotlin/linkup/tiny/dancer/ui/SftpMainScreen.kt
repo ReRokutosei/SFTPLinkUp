@@ -84,6 +84,7 @@ fun SftpMainScreen(
     val endpoints by viewModel.endpoints.collectAsStateWithLifecycle()
     val hasStoragePermission by viewModel.hasStoragePermission.collectAsStateWithLifecycle()
     val hasLocalNetworkPermission by viewModel.hasLocalNetworkPermission.collectAsStateWithLifecycle()
+    val isIgnoringBatteryOptimizations by viewModel.isIgnoringBatteryOptimizations.collectAsStateWithLifecycle()
     val keySummary by viewModel.keySummary.collectAsStateWithLifecycle()
 
     var showPassword by remember { mutableStateOf(false) }
@@ -188,6 +189,26 @@ fun SftpMainScreen(
                         title = stringResource(R.string.local_network_permission_title),
                         summary = stringResource(R.string.local_network_permission_summary),
                         onGrant = onRequestLocalNetworkPermission,
+                    )
+                }
+            }
+
+            if (!isIgnoringBatteryOptimizations) {
+                item {
+                    PermissionCard(
+                        title = stringResource(R.string.battery_optimization_title),
+                        summary = stringResource(R.string.battery_optimization_summary),
+                        isRequired = false,
+                        onGrant = {
+                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                data = "package:${context.packageName}".toUri()
+                            }
+                            try {
+                                context.startActivity(intent)
+                            } catch (_: ActivityNotFoundException) {
+                                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            }
+                        },
                     )
                 }
             }
@@ -553,6 +574,7 @@ private fun HeroStatusCard(
 private fun PermissionCard(
     title: String,
     summary: String,
+    isRequired: Boolean = true,
     onGrant: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -567,7 +589,7 @@ private fun PermissionCard(
                     text = title,
                     style = MiuixTheme.textStyles.headline1,
                     fontWeight = FontWeight.Medium,
-                    color = MiuixTheme.colorScheme.error,
+                    color = if (isRequired) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
