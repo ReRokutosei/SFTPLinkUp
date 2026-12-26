@@ -250,7 +250,34 @@ fun SftpMainScreen(
                     SmallTitle(text = stringResource(R.string.section_clients))
                     Card(modifier = Modifier.fillMaxWidth()) {
                         if (running.activeClients.isEmpty()) {
-                            BasicComponent(title = stringResource(R.string.clients_empty))
+                            var remainingSeconds by remember(running.idleStopAt) {
+                                mutableLongStateOf(
+                                    running.idleStopAt?.let {
+                                        Duration.between(Instant.now(), it).seconds.coerceAtLeast(0L)
+                                    } ?: -1L,
+                                )
+                            }
+                            LaunchedEffect(running.idleStopAt) {
+                                val deadline = running.idleStopAt ?: return@LaunchedEffect
+                                while (true) {
+                                    remainingSeconds = Duration.between(Instant.now(), deadline).seconds.coerceAtLeast(0L)
+                                    if (remainingSeconds == 0L) break
+                                    delay(500L)
+                                }
+                            }
+                            val emptyTitle = if (remainingSeconds >= 0L) {
+                                stringResource(R.string.clients_empty_countdown, formatCountdown(remainingSeconds))
+                            } else {
+                                stringResource(R.string.clients_empty)
+                            }
+                            Text(
+                                text = emptyTitle,
+                                style = MiuixTheme.textStyles.headline1.copy(fontFeatureSettings = "tnum"),
+                                color = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                            )
                         } else {
                             running.activeClients.forEachIndexed { index, client ->
                                 BasicComponent(title = client)
@@ -538,7 +565,7 @@ private fun HeroStatusCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = subtitleText,
-                        style = MiuixTheme.textStyles.body2,
+                        style = MiuixTheme.textStyles.body2.copy(fontFeatureSettings = "tnum"),
                         color = if (status is SftpServerStatus.Error) colors.error else colors.onSurfaceVariantSummary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -613,4 +640,10 @@ private fun formatUptime(totalSeconds: Long): String {
     val m = (totalSeconds % 3600) / 60
     val s = totalSeconds % 60
     return "%02d:%02d:%02d".format(h, m, s)
+}
+
+private fun formatCountdown(totalSeconds: Long): String {
+    val m = totalSeconds / 60
+    val s = totalSeconds % 60
+    return "%02d:%02d".format(m, s)
 }

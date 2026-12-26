@@ -13,6 +13,7 @@ sealed interface SftpServerStatus {
         val startedAt: Instant,
         val activeClients: List<String> = emptyList(),
         val hostKeyFingerprint: String = "",
+        val idleStopAt: Instant? = null,
     ) : SftpServerStatus
     data class Error(val message: String) : SftpServerStatus
 }
@@ -25,10 +26,10 @@ object SftpStateHub {
         _status.value = status
     }
 
-    fun updateClients(clients: List<String>) {
+    fun updateClients(clients: List<String>, idleStopAt: Instant? = null) {
         val current = _status.value
         if (current is SftpServerStatus.Running) {
-            _status.value = current.copy(activeClients = clients)
+            _status.value = current.copy(activeClients = clients, idleStopAt = idleStopAt)
         }
     }
 }

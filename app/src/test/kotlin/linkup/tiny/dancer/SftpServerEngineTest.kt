@@ -31,6 +31,7 @@ class SftpServerEngineTest {
         readOnly: Boolean = false,
         passwordAuthEnabled: Boolean = true,
         authorizedKeysRaw: String = "",
+        onClientsChanged: (List<String>) -> Unit = {},
     ): Pair<SftpServerEngine, java.nio.file.Path> {
         val root = tempDir.root.toPath().resolve("root").also { Files.createDirectories(it) }
         val home = tempDir.root.toPath().resolve("home").also { Files.createDirectories(it) }
@@ -49,6 +50,7 @@ class SftpServerEngineTest {
                 homeDir = home,
                 readOnly = readOnly,
             ),
+            onClientsChanged = onClientsChanged,
         )
         engine.start()
         return engine to root
@@ -56,7 +58,8 @@ class SftpServerEngineTest {
 
     @Test
     fun passwordAuthAndExactMtimePreservationWork() {
-        val (engine, root) = startServer()
+        val clientEvents = java.util.Collections.synchronizedList(mutableListOf<List<String>>())
+        val (engine, root) = startServer(onClientsChanged = { clientEvents.add(it) })
         val expectedInstant = Instant.parse("2026-12-25T09:08:32Z")
         val file = root.resolve("sample.txt")
         Files.writeString(file, "hello sftp")
@@ -88,6 +91,8 @@ class SftpServerEngineTest {
             engine.stop()
         }
         assertTrue(engine.hostKeyFingerprint.isNotBlank())
+        assertTrue("Expected active client event", clientEvents.any { it.isNotEmpty() })
+        assertTrue("Expected empty client list after close", clientEvents.lastOrNull()?.isEmpty() == true)
     }
 
     @Test

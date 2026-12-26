@@ -19,8 +19,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,12 +36,16 @@ import linkup.tiny.dancer.sftp.SftpServerStatus
 import linkup.tiny.dancer.sftp.SftpStateHub
 import linkup.tiny.dancer.sftp.SshAuthorizedKeys
 import java.io.File
+import java.time.Duration
 import java.time.Instant
 
 class SftpForegroundService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lifecycleMutex = Mutex()
+    private val idleLock = Any()
+    @Volatile
     private var engine: SftpServerEngine? = null
+    private var idleStopJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
@@ -75,6 +81,7 @@ class SftpForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        cancelIdleStop()
         val current = engine
         engine = null
         current?.stop()
@@ -121,7 +128,8 @@ class SftpForegroundService : Service() {
 
         try {
             val hostKeyFile = File(noBackupFilesDir, "sftp_host_key").toPath()
-            val newEngine = SftpServerEngine(
+            lateinit var newEngine: SftpServerEngine
+            newEngine = SftpServerEngine(
                 config = SftpEngineConfig(
                     bindHost = "0.0.0.0",
                     port = settings.port,
@@ -135,7 +143,18 @@ class SftpForegroundService : Service() {
                     readOnly = settings.readOnly,
                 ),
                 onClientsChanged = { clients ->
-                    SftpStateHub.updateClients(clients)
+                    if (engine === newEngine) {
+                        if (clients.isEmpty()) {
+                            val deadline = Instant.now().plusMillis(IDLE_TIMEOUT_MS)
+                            SftpStateHub.updateClients(clients, idleStopAt = deadline)
+                            scheduleIdleStop(newEngine, deadline)
+                        } else {
+                            SftpStateHub.updateClients(clients, idleStopAt = null)
+                            cancelIdleStop()
+                        }
+                    } else {
+                        SftpStateHub.updateClients(clients, idleStopAt = null)
+                    }
                 },
                 onSessionError = { err ->
                     Log.w(TAG, "SFTP session error: ${err.message}", err)
@@ -145,12 +164,15 @@ class SftpForegroundService : Service() {
             engine = newEngine
             acquireLocks()
 
+            val idleDeadline = Instant.now().plusMillis(IDLE_TIMEOUT_MS)
             val runningStatus = SftpServerStatus.Running(
                 port = newEngine.boundPort,
                 startedAt = Instant.now(),
                 hostKeyFingerprint = newEngine.hostKeyFingerprint,
+                idleStopAt = idleDeadline,
             )
             SftpStateHub.update(runningStatus)
+            scheduleIdleStop(newEngine, idleDeadline)
             SftpTileService.requestSync(this@SftpForegroundService)
 
             val primaryIp = NetworkInfoHelper.getLocalIpv4Addresses().firstOrNull()?.ipv4
@@ -168,12 +190,49 @@ class SftpForegroundService : Service() {
     }
 
     private suspend fun stopEngine() = lifecycleMutex.withLock {
+        cancelIdleStop()
         val current = engine
         engine = null
         current?.stop()
         releaseLocks()
         SftpStateHub.update(SftpServerStatus.Stopped)
         SftpTileService.requestSync(this@SftpForegroundService)
+    }
+
+    private fun scheduleIdleStop(targetEngine: SftpServerEngine, deadline: Instant) {
+        synchronized(idleLock) {
+            idleStopJob?.cancel()
+            idleStopJob = serviceScope.launch {
+                val waitMs = Duration.between(Instant.now(), deadline).toMillis().coerceAtLeast(0L)
+                delay(waitMs)
+                val shouldStop = lifecycleMutex.withLock {
+                    val running = SftpStateHub.status.value as? SftpServerStatus.Running
+                    if (engine === targetEngine && running != null && running.activeClients.isEmpty()) {
+                        synchronized(idleLock) { idleStopJob = null }
+                        engine = null
+                        targetEngine.stop()
+                        releaseLocks()
+                        SftpStateHub.update(SftpServerStatus.Stopped)
+                        SftpTileService.requestSync(this@SftpForegroundService)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (shouldStop) {
+                    Log.i(TAG, "No active clients for ${IDLE_TIMEOUT_MS / 60_000}m; auto-stopped SFTP server")
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+            }
+        }
+    }
+
+    private fun cancelIdleStop() {
+        synchronized(idleLock) {
+            idleStopJob?.cancel()
+            idleStopJob = null
+        }
     }
 
     private fun acquireLocks() {
@@ -227,6 +286,7 @@ class SftpForegroundService : Service() {
     }
 
     private fun failStart(reason: String) {
+        cancelIdleStop()
         releaseLocks()
         SftpStateHub.update(SftpServerStatus.Error(reason))
         SftpTileService.requestSync(this)
@@ -287,6 +347,7 @@ class SftpForegroundService : Service() {
         private const val TAG = "SftpForegroundService"
         private const val WAKE_LOCK_TAG = "SftpLinkUp::ServerLock"
         private const val WIFI_LOCK_TAG = "SftpLinkUp::WifiLock"
+        private const val IDLE_TIMEOUT_MS = 5 * 60 * 1000L
         private const val CHANNEL_ID = "sftp_server_channel"
         private const val NOTIFICATION_ID = 1001
 

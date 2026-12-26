@@ -16,7 +16,7 @@ Personal Android SFTP server app (`linkup.tiny.dancer`), built with Kotlin, Jetp
 - `sftp/SftpServerEngine.kt`: Embedded Apache MINA SSHD server (`SecurityUtils.EDDSA` persistent host key in `noBackupFilesDir/sftp_host_key`, constant-time password + OpenSSH public key auth, active session listener).
 - `sftp/AndroidSftpFileSystemAccessor.kt`: Read-only enforcement via `checkWritable`, preserves exact second-precision `mtime`, ignores POSIX-only attrs (`chmod`/`chown`/`acl`) unsupported on Android FUSE/sdcardfs.
 - `sftp/SshAuthorizedKeys.kt`: Parses OpenSSH public key lines and reports invalid line numbers.
-- `service/SftpForegroundService.kt`: `specialUse` foreground service managing engine lifecycle, notifications, prerequisite checks (`MANAGE_EXTERNAL_STORAGE` + `ACCESS_LOCAL_NETWORK`), and runtime `PARTIAL_WAKE_LOCK` + `WifiLock(WIFI_MODE_FULL_LOW_LATENCY)` acquired only while running.
+- `service/SftpForegroundService.kt`: `specialUse` foreground service managing engine lifecycle, notifications, prerequisite checks (`MANAGE_EXTERNAL_STORAGE` + `ACCESS_LOCAL_NETWORK`), runtime `PARTIAL_WAKE_LOCK` + `WifiLock(WIFI_MODE_FULL_LOW_LATENCY)` acquired only while running, and 5-minute idle auto-stop (`idleStopAt` shared with UI countdown).
 - `service/SftpTileService.kt`: Quick Settings tile synced with `SftpStateHub`.
 - `ui/SftpMainScreen.kt`: Single-screen Miuix UI (`ColorSchemeMode.System`, follows system light/dark, top bar with Info dialog + Refresh only). `OverlayDialog` instances **must stay inside `Scaffold { ... }`** so `MiuixPopupHost` renders them.
 - `ui/SftpDialogs.kt`: Reusable `TextInputDialog` using state-based `TextField(state = ...)`.

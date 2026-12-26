@@ -36,6 +36,7 @@
 
     <string name="no_local_ip">No LAN or Wi-Fi IPv4 address</string>
     <string name="clients_empty">No active connections</string>
+    <string name="clients_empty_countdown">No connections (auto-stops in %1$s)</string>
     <string name="copied_toast">Copied: %1$s</string>
 
     <string name="pref_username">Username</string>
