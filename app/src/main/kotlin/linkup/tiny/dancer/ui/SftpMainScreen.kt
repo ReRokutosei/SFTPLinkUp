@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,7 +88,6 @@ fun SftpMainScreen(
     val isIgnoringBatteryOptimizations by viewModel.isIgnoringBatteryOptimizations.collectAsStateWithLifecycle()
     val keySummary by viewModel.keySummary.collectAsStateWithLifecycle()
 
-    var showPassword by remember { mutableStateOf(false) }
     var showInfoDialog by remember { mutableStateOf(false) }
     var editingUsername by remember { mutableStateOf(false) }
     var editingPassword by remember { mutableStateOf(false) }
@@ -156,7 +156,6 @@ fun SftpMainScreen(
             item {
                 HeroStatusCard(
                     status = status,
-                    configuredPort = settings.port,
                     onToggle = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         viewModel.toggleServer()
@@ -228,13 +227,6 @@ fun SftpMainScreen(
                                 title = url,
                                 summary = endpoint.ifaceName,
                                 onClick = { copyToClipboard(url) },
-                                endActions = {
-                                    Text(
-                                        text = stringResource(R.string.action_copy),
-                                        style = MiuixTheme.textStyles.body2,
-                                        color = MiuixTheme.colorScheme.primary,
-                                    )
-                                },
                             )
                             if (index < endpoints.lastIndex) {
                                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -273,6 +265,7 @@ fun SftpMainScreen(
                             Text(
                                 text = emptyTitle,
                                 style = MiuixTheme.textStyles.headline1.copy(fontFeatureSettings = "tnum"),
+                                fontWeight = FontWeight.Medium,
                                 color = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -306,38 +299,6 @@ fun SftpMainScreen(
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
-                    BasicComponent(
-                        title = stringResource(R.string.pref_password),
-                        summary = if (showPassword) settings.password else stringResource(R.string.pref_password_masked),
-                        onClick = { editingPassword = true },
-                        endActions = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(
-                                    text = stringResource(if (showPassword) R.string.action_hide else R.string.action_show),
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.primary,
-                                    modifier = Modifier.clickable { showPassword = !showPassword },
-                                )
-                                Text(
-                                    text = stringResource(R.string.action_copy),
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.primary,
-                                    modifier = Modifier.clickable { copyToClipboard(settings.password) },
-                                )
-                                Text(
-                                    text = stringResource(R.string.action_regenerate),
-                                    style = MiuixTheme.textStyles.body2,
-                                    color = MiuixTheme.colorScheme.primary,
-                                    modifier = Modifier.clickable {
-                                        showPassword = true
-                                        maybeNotifyRestarted(viewModel.regeneratePassword())
-                                    },
-                                )
-                            }
-                        },
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-
                     SwitchPreference(
                         title = stringResource(R.string.pref_password_auth),
                         summary = stringResource(R.string.pref_password_auth_summary),
@@ -346,6 +307,26 @@ fun SftpMainScreen(
                             maybeNotifyRestarted(viewModel.updatePasswordAuthEnabled(enabled))
                         },
                     )
+                    AnimatedVisibility(visible = settings.passwordAuthEnabled) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                            BasicComponent(
+                                title = stringResource(R.string.pref_password),
+                                summary = settings.password,
+                                onClick = { editingPassword = true },
+                                endActions = {
+                                    Text(
+                                        text = stringResource(R.string.action_regenerate),
+                                        style = MiuixTheme.textStyles.body2,
+                                        color = MiuixTheme.colorScheme.primary,
+                                        modifier = Modifier.clickable {
+                                            maybeNotifyRestarted(viewModel.regeneratePassword())
+                                        },
+                                    )
+                                },
+                            )
+                        }
+                    }
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
                     val keysSummaryText = when {
@@ -502,7 +483,6 @@ fun SftpMainScreen(
 @Composable
 private fun HeroStatusCard(
     status: SftpServerStatus,
-    configuredPort: Int,
     onToggle: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
@@ -531,16 +511,7 @@ private fun HeroStatusCard(
         is SftpServerStatus.Running -> stringResource(R.string.status_running)
         is SftpServerStatus.Starting -> stringResource(R.string.status_starting)
         is SftpServerStatus.Error -> stringResource(R.string.status_error)
-        is SftpServerStatus.Stopped -> stringResource(R.string.status_stopped)
-    }
-
-    val subtitleText = when (status) {
-        is SftpServerStatus.Running -> {
-            val uptime = formatUptime(uptimeSeconds)
-            "${stringResource(R.string.status_port_format, status.port)}   ${stringResource(R.string.status_uptime_format, uptime)}"
-        }
-        is SftpServerStatus.Error -> status.message
-        else -> stringResource(R.string.status_port_format, configuredPort)
+        is SftpServerStatus.Stopped -> stringResource(R.string.status_idle)
     }
 
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -556,21 +527,29 @@ private fun HeroStatusCard(
                         .background(dotColor),
                 )
                 Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = titleText,
+                    style = MiuixTheme.textStyles.title3,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                if (status is SftpServerStatus.Running) {
                     Text(
-                        text = titleText,
-                        style = MiuixTheme.textStyles.title3,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = subtitleText,
-                        style = MiuixTheme.textStyles.body2.copy(fontFeatureSettings = "tnum"),
-                        color = if (status is SftpServerStatus.Error) colors.error else colors.onSurfaceVariantSummary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                        text = formatUptime(uptimeSeconds),
+                        style = MiuixTheme.textStyles.body1.copy(fontFeatureSettings = "tnum"),
+                        color = colors.onSurfaceVariantSummary,
                     )
                 }
+            }
+            if (status is SftpServerStatus.Error) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = status.message,
+                    style = MiuixTheme.textStyles.body2,
+                    color = colors.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             Spacer(Modifier.height(16.dp))

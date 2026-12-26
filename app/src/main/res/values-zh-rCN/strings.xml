@@ -5,31 +5,27 @@
     <string name="action_start">启动服务</string>
     <string name="action_stop">停止服务</string>
     <string name="action_copy">复制</string>
-    <string name="action_show">显示</string>
-    <string name="action_hide">隐藏</string>
     <string name="action_save">保存</string>
     <string name="action_cancel">取消</string>
     <string name="action_close">关闭</string>
-    <string name="action_regenerate">重置</string>
+    <string name="action_regenerate">随机生成</string>
     <string name="action_grant">去授权</string>
     <string name="action_refresh">刷新</string>
     <string name="action_info">信息</string>
 
     <string name="status_running">运行中</string>
     <string name="status_starting">正在启动…</string>
-    <string name="status_stopped">已停止</string>
+    <string name="status_idle">未启动</string>
     <string name="status_error">启动失败</string>
-    <string name="status_port_format">端口 %1$d</string>
-    <string name="status_uptime_format">已运行 %1$s</string>
 
     <string name="permission_title">需要所有文件访问权限</string>
-    <string name="permission_summary">授权后，客户端才能浏览与传输存储文件</string>
+    <string name="permission_summary">用于浏览与传输存储文件</string>
     <string name="local_network_permission_title">需要局域网访问权限</string>
-    <string name="local_network_permission_summary">授权后，局域网设备才能访问 SFTP 端口</string>
+    <string name="local_network_permission_summary">用于局域网访问 SFTP 端口</string>
     <string name="battery_optimization_title">忽略电池优化</string>
-    <string name="battery_optimization_summary">防止切后台断连（停止服务后不会自启）</string>
+    <string name="battery_optimization_summary">防止后台断连</string>
 
-    <string name="section_connection">连接地址</string>
+    <string name="section_connection">连接地址（轻触复制）</string>
     <string name="section_clients">活跃连接</string>
     <string name="section_auth">身份认证</string>
     <string name="section_server">服务设置</string>
@@ -41,9 +37,8 @@
 
     <string name="pref_username">用户名</string>
     <string name="pref_password">密码</string>
-    <string name="pref_password_masked">••••••••••••</string>
     <string name="pref_password_auth">密码登录</string>
-    <string name="pref_password_auth_summary">添加公钥后可关闭，仅允许免密登录</string>
+    <string name="pref_password_auth_summary">关闭后仅限公钥</string>
     <string name="pref_authorized_keys">SSH 公钥</string>
     <string name="pref_authorized_keys_empty">未配置</string>
     <string name="pref_authorized_keys_count">已加载 %1$d 条公钥</string>
@@ -54,7 +49,7 @@
     <string name="pref_port_hint">1024–65535</string>
     <string name="pref_root_dir">根目录</string>
     <string name="pref_read_only">只读模式</string>
-    <string name="pref_read_only_summary">禁止上传、新建、重命名与删除</string>
+    <string name="pref_read_only_summary">禁止写入与删除</string>
 
     <string name="info_fingerprint_label">主机指纹</string>
     <string name="info_fingerprint_unavailable">启动服务后可查看主机指纹</string>

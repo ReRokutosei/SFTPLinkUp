@@ -46,7 +46,7 @@ class SftpTileService : TileService() {
             is SftpServerStatus.Stopped -> {
                 tile.state = Tile.STATE_INACTIVE
                 tile.label = getString(R.string.app_name)
-                tile.subtitle = getString(R.string.status_stopped)
+                tile.subtitle = getString(R.string.status_idle)
             }
         }
         tile.updateTile()
