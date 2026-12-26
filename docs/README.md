@@ -14,7 +14,8 @@ Minimal local-LAN SFTP server for Android (`linkup.tiny.dancer`).
 - Optional read-only mode (blocks upload, mkdir, rename, delete)
 - `specialUse` foreground service notification with Stop action and Quick Settings tile
 - Runtime `PARTIAL_WAKE_LOCK` + `WifiLock(WIFI_MODE_FULL_LOW_LATENCY)` while running (released immediately on stop; no autostart)
-- Auto-stops after 5 minutes with no active connections, with a live countdown inside the Clients card
+- Auto-stops after 5 minutes with no active connections, with a live tabular countdown inside the Clients card
+- Tap-to-copy LAN endpoints, key-only toggle that folds the password field when disabled, and lightweight transition animations
 - Info dialog showing engine version and copyable host key fingerprint
 - Local IPv4 endpoint list prioritizing wireless debugging hotspots (`192.168.50.*`) and Wi-Fi interfaces
 
@@ -46,7 +47,7 @@ keyAlias=<alias>
 keyPassword=<password>
 ```
 
-APK signing enables v2 and v3 schemes (`v1` disabled). Keep `store.properties` and `*.jks` out of version control.
+APK signing enables v2 and v3 schemes (`v1` disabled). Release builds enable R8 code and resource shrinking with `-dontobfuscate` (~4.4 MB). Keep `store.properties` and `*.jks` out of version control.
 
 ## Connecting from Linux
 

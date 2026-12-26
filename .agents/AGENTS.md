@@ -6,7 +6,7 @@ Personal Android SFTP server app (`linkup.tiny.dancer`), built with Kotlin, Jetp
 
 - `minSdk = 34`, `targetSdk = 37`, `compileSdk = 37.2`, JDK 21 (`./gradlew` only; no standalone `kotlinc`).
 - Dependencies live in `gradle/libs.versions.toml` (all fetched from `google()` / `mavenCentral()`).
-- Release signing reads `store.properties` (gitignored, alongside `*.jks` / `*.keystore` / `*.apk`). V3 signing is explicitly enabled (`enableV1Signing = false`, `enableV2Signing = true`, `enableV3Signing = true`).
+- Release signing reads `store.properties` (gitignored, alongside `*.jks` / `*.keystore` / `*.apk`). V3 signing is explicitly enabled (`enableV1Signing = false`, `enableV2Signing = true`, `enableV3Signing = true`). Release builds enable R8 code + resource shrinking without obfuscation (`-dontobfuscate`).
 - Run unit tests & builds via:
   - `./gradlew :app:testDebugUnitTest :app:assembleDebug`
   - `./gradlew :app:assembleRelease`

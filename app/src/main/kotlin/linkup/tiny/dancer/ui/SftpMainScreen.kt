@@ -8,6 +8,12 @@ import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -151,7 +157,6 @@ fun SftpMainScreen(
                 top = paddingValues.calculateTopPadding() + 4.dp,
                 bottom = paddingValues.calculateBottomPadding() + 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 HeroStatusCard(
@@ -163,118 +168,89 @@ fun SftpMainScreen(
                 )
             }
 
-            if (!hasStoragePermission) {
-                item {
-                    PermissionCard(
-                        title = stringResource(R.string.permission_title),
-                        summary = stringResource(R.string.permission_summary),
-                        onGrant = {
-                            val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
-                                data = "package:${context.packageName}".toUri()
-                            }
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                            }
-                        },
-                    )
-                }
-            }
-
-            if (!hasLocalNetworkPermission) {
-                item {
-                    PermissionCard(
-                        title = stringResource(R.string.local_network_permission_title),
-                        summary = stringResource(R.string.local_network_permission_summary),
-                        onGrant = onRequestLocalNetworkPermission,
-                    )
-                }
-            }
-
-            if (!isIgnoringBatteryOptimizations) {
-                item {
-                    PermissionCard(
-                        title = stringResource(R.string.battery_optimization_title),
-                        summary = stringResource(R.string.battery_optimization_summary),
-                        isRequired = false,
-                        onGrant = {
-                            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                data = "package:${context.packageName}".toUri()
-                            }
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: ActivityNotFoundException) {
-                                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                            }
-                        },
-                    )
-                }
-            }
-
-            item {
-                SmallTitle(text = stringResource(R.string.section_connection))
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    if (endpoints.isEmpty()) {
-                        BasicComponent(
-                            title = stringResource(R.string.no_local_ip),
-                        )
-                    } else {
-                        val activePort = (status as? SftpServerStatus.Running)?.port ?: settings.port
-                        endpoints.forEachIndexed { index, endpoint ->
-                            val url = "sftp://${settings.username}@${endpoint.ipv4}:$activePort"
-                            BasicComponent(
-                                title = url,
-                                summary = endpoint.ifaceName,
-                                onClick = { copyToClipboard(url) },
+            item(key = "permissions") {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    AnimatedVisibility(
+                        visible = !hasStoragePermission,
+                        enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                        exit = shrinkVertically(tween(200)) + fadeOut(tween(150)),
+                    ) {
+                        Box(modifier = Modifier.padding(top = 12.dp)) {
+                            PermissionCard(
+                                title = stringResource(R.string.permission_title),
+                                summary = stringResource(R.string.permission_summary),
+                                onGrant = {
+                                    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+                                        data = "package:${context.packageName}".toUri()
+                                    }
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: ActivityNotFoundException) {
+                                        context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                                    }
+                                },
                             )
-                            if (index < endpoints.lastIndex) {
-                                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                            }
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = !hasLocalNetworkPermission,
+                        enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                        exit = shrinkVertically(tween(200)) + fadeOut(tween(150)),
+                    ) {
+                        Box(modifier = Modifier.padding(top = 12.dp)) {
+                            PermissionCard(
+                                title = stringResource(R.string.local_network_permission_title),
+                                summary = stringResource(R.string.local_network_permission_summary),
+                                onGrant = onRequestLocalNetworkPermission,
+                            )
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = !isIgnoringBatteryOptimizations,
+                        enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                        exit = shrinkVertically(tween(200)) + fadeOut(tween(150)),
+                    ) {
+                        Box(modifier = Modifier.padding(top = 12.dp)) {
+                            PermissionCard(
+                                title = stringResource(R.string.battery_optimization_title),
+                                summary = stringResource(R.string.battery_optimization_summary),
+                                isRequired = false,
+                                onGrant = {
+                                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                        data = "package:${context.packageName}".toUri()
+                                    }
+                                    try {
+                                        context.startActivity(intent)
+                                    } catch (_: ActivityNotFoundException) {
+                                        context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                    }
+                                },
+                            )
                         }
                     }
                 }
             }
 
-            if (status is SftpServerStatus.Running) {
-                val running = status as SftpServerStatus.Running
-                item {
-                    SmallTitle(text = stringResource(R.string.section_clients))
+            item(key = "connection") {
+                Column(modifier = Modifier.padding(top = 12.dp)) {
+                    SmallTitle(text = stringResource(R.string.section_connection))
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        if (running.activeClients.isEmpty()) {
-                            var remainingSeconds by remember(running.idleStopAt) {
-                                mutableLongStateOf(
-                                    running.idleStopAt?.let {
-                                        Duration.between(Instant.now(), it).seconds.coerceAtLeast(0L)
-                                    } ?: -1L,
-                                )
-                            }
-                            LaunchedEffect(running.idleStopAt) {
-                                val deadline = running.idleStopAt ?: return@LaunchedEffect
-                                while (true) {
-                                    remainingSeconds = Duration.between(Instant.now(), deadline).seconds.coerceAtLeast(0L)
-                                    if (remainingSeconds == 0L) break
-                                    delay(500L)
-                                }
-                            }
-                            val emptyTitle = if (remainingSeconds >= 0L) {
-                                stringResource(R.string.clients_empty_countdown, formatCountdown(remainingSeconds))
-                            } else {
-                                stringResource(R.string.clients_empty)
-                            }
-                            Text(
-                                text = emptyTitle,
-                                style = MiuixTheme.textStyles.headline1.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.Medium,
-                                color = MiuixTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                        if (endpoints.isEmpty()) {
+                            BasicComponent(
+                                title = stringResource(R.string.no_local_ip),
                             )
                         } else {
-                            running.activeClients.forEachIndexed { index, client ->
-                                BasicComponent(title = client)
-                                if (index < running.activeClients.lastIndex) {
+                            val activePort = (status as? SftpServerStatus.Running)?.port ?: settings.port
+                            endpoints.forEachIndexed { index, endpoint ->
+                                val url = "sftp://${settings.username}@${endpoint.ipv4}:$activePort"
+                                BasicComponent(
+                                    title = url,
+                                    summary = endpoint.ifaceName,
+                                    onClick = { copyToClipboard(url) },
+                                )
+                                if (index < endpoints.lastIndex) {
                                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                                 }
                             }
@@ -283,7 +259,66 @@ fun SftpMainScreen(
                 }
             }
 
-            item {
+            item(key = "clients") {
+                val running = status as? SftpServerStatus.Running
+                var lastRunning by remember { mutableStateOf(running) }
+                if (running != null) {
+                    lastRunning = running
+                }
+                AnimatedVisibility(
+                    visible = running != null,
+                    enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+                    exit = shrinkVertically(tween(200)) + fadeOut(tween(150)),
+                ) {
+                    val displayed = running ?: lastRunning ?: return@AnimatedVisibility
+                    Column(modifier = Modifier.padding(top = 12.dp)) {
+                        SmallTitle(text = stringResource(R.string.section_clients))
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            if (displayed.activeClients.isEmpty()) {
+                                var remainingSeconds by remember(displayed.idleStopAt) {
+                                    mutableLongStateOf(
+                                        displayed.idleStopAt?.let {
+                                            Duration.between(Instant.now(), it).seconds.coerceAtLeast(0L)
+                                        } ?: -1L,
+                                    )
+                                }
+                                LaunchedEffect(displayed.idleStopAt) {
+                                    val deadline = displayed.idleStopAt ?: return@LaunchedEffect
+                                    while (true) {
+                                        remainingSeconds = Duration.between(Instant.now(), deadline).seconds.coerceAtLeast(0L)
+                                        if (remainingSeconds == 0L) break
+                                        delay(500L)
+                                    }
+                                }
+                                val emptyTitle = if (remainingSeconds >= 0L) {
+                                    stringResource(R.string.clients_empty_countdown, formatCountdown(remainingSeconds))
+                                } else {
+                                    stringResource(R.string.clients_empty)
+                                }
+                                Text(
+                                    text = emptyTitle,
+                                    style = MiuixTheme.textStyles.headline1.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Medium,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                                )
+                            } else {
+                                displayed.activeClients.forEachIndexed { index, client ->
+                                    BasicComponent(title = client)
+                                    if (index < displayed.activeClients.lastIndex) {
+                                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "auth") {
+                Spacer(Modifier.height(12.dp))
                 SmallTitle(text = stringResource(R.string.section_auth))
                 Card(modifier = Modifier.fillMaxWidth()) {
                     ArrowPreference(
@@ -345,7 +380,8 @@ fun SftpMainScreen(
                 }
             }
 
-            item {
+            item(key = "server") {
+                Spacer(Modifier.height(12.dp))
                 SmallTitle(text = stringResource(R.string.section_server))
                 Card(modifier = Modifier.fillMaxWidth()) {
                     ArrowPreference(
@@ -500,12 +536,27 @@ private fun HeroStatusCard(
         }
     }
 
-    val dotColor = when (status) {
+    val targetDotColor = when (status) {
         is SftpServerStatus.Running -> Color(0xFF34C759)
         is SftpServerStatus.Starting -> Color(0xFFFF9F0A)
         is SftpServerStatus.Error -> colors.error
         is SftpServerStatus.Stopped -> colors.onSurfaceVariantSummary.copy(alpha = 0.5f)
     }
+    val dotColor by animateColorAsState(
+        targetValue = targetDotColor,
+        animationSpec = tween(220),
+        label = "statusDotColor",
+    )
+    val buttonColor by animateColorAsState(
+        targetValue = if (isActive) colors.error else colors.primary,
+        animationSpec = tween(220),
+        label = "heroButtonColor",
+    )
+    val buttonTextColor by animateColorAsState(
+        targetValue = if (isActive) colors.onError else colors.onPrimary,
+        animationSpec = tween(220),
+        label = "heroButtonTextColor",
+    )
 
     val titleText = when (status) {
         is SftpServerStatus.Running -> stringResource(R.string.status_running)
@@ -558,17 +609,10 @@ private fun HeroStatusCard(
                 text = stringResource(
                     if (isActive) R.string.action_stop else R.string.action_start,
                 ),
-                colors = if (isActive) {
-                    ButtonDefaults.textButtonColors(
-                        color = colors.error,
-                        textColor = colors.onError,
-                    )
-                } else {
-                    ButtonDefaults.textButtonColors(
-                        color = colors.primary,
-                        textColor = colors.onPrimary,
-                    )
-                },
+                colors = ButtonDefaults.textButtonColors(
+                    color = buttonColor,
+                    textColor = buttonTextColor,
+                ),
                 onClick = onToggle,
                 modifier = Modifier.fillMaxWidth(),
             )
