@@ -29,7 +29,9 @@ Minimal local-LAN SFTP server for Android built with Kotlin, Jetpack Compose, [M
 
 ## Screenshots
 
-_Coming soon._
+<div align="center">
+  <img src="images/preview.webp" alt="SFTP Link Up UI" width="32%">
+</div>
 
 ## Requirements
 
