@@ -56,3 +56,12 @@ sftp -P 2222 linkup@<phone-ip>
 # or mount directly in GNOME Files (Nautilus):
 nautilus sftp://linkup@<phone-ip>:2222
 ```
+
+## Screenshots
+
+_Coming soon._
+
+## License
+
+- Source code: [Apache License 2.0](../LICENSE) (see also [NOTICE](../NOTICE)).
+- App icon (`link_2102743`, Designed by Magnific): **excluded** from the Apache-2.0 License; see [ASSETS_LICENSE.md](../ASSETS_LICENSE.md) for attribution and restrictions.
