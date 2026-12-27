@@ -53,6 +53,7 @@
 
     <string name="info_fingerprint_label">主机指纹</string>
     <string name="info_fingerprint_unavailable">启动服务后可查看主机指纹</string>
+    <string name="info_icon_label">应用图标</string>
 
     <string name="notification_channel_name">SFTP 服务</string>
     <string name="notification_starting">正在启动 SFTP 服务…</string>

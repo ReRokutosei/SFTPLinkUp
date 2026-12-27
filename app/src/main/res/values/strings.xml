@@ -54,6 +54,8 @@
     <string name="info_engine" translatable="false">Based on Apache MINA SSHD 2.21.0</string>
     <string name="info_fingerprint_label">Host key fingerprint</string>
     <string name="info_fingerprint_unavailable">Start the server to view the host key fingerprint</string>
+    <string name="info_icon_label">App icon</string>
+    <string name="info_icon_attribution" translatable="false">Designed by Magnific</string>
 
     <string name="notification_channel_name">SFTP Server</string>
     <string name="notification_starting">Starting SFTP server…</string>
