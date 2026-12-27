@@ -31,5 +31,5 @@ jobs:
           distribution: 'zulu'
           cache: gradle
 
-      - name: Run unit tests and build debug APK
-        run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug
+      - name: Run unit tests and build debug & unsigned release APKs
+        run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
