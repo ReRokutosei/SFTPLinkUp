@@ -7,9 +7,14 @@ import org.apache.sshd.client.SshClient
 import org.apache.sshd.client.keyverifier.AcceptAllServerKeyVerifier
 import org.apache.sshd.common.config.keys.KeyUtils
 import org.apache.sshd.common.config.keys.writer.openssh.OpenSSHKeyPairResourceWriter
+import org.apache.sshd.sftp.client.SftpClient
 import org.apache.sshd.sftp.client.SftpClientFactory
+import org.apache.sshd.sftp.client.extensions.CopyFileExtension
+import org.apache.sshd.sftp.common.SftpConstants
 import org.apache.sshd.sftp.common.SftpException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -175,6 +180,46 @@ class SftpServerEngineTest {
                             fail("Expected write to fail in read-only mode")
                         } catch (_: SftpException) {
                             // Expected
+                        }
+                    }
+                }
+            }
+        } finally {
+            engine.stop()
+        }
+    }
+
+    @Test
+    fun readOnlyModeBlocksCopyAndAttributeUpdates() {
+        val (engine, root) = startServer(readOnly = true)
+        Files.writeString(root.resolve("readme.txt"), "read-only-content")
+        try {
+            SshClient.setUpDefaultClient().apply {
+                serverKeyVerifier = AcceptAllServerKeyVerifier.INSTANCE
+                start()
+            }.use { client ->
+                val session = client.connect("linkup", "127.0.0.1", engine.boundPort)
+                    .verify(5, TimeUnit.SECONDS).session
+                session.use {
+                    it.addPasswordIdentity("secret-password")
+                    assertTrue(it.auth().verify(5, TimeUnit.SECONDS).isSuccess)
+
+                    SftpClientFactory.instance().createSftpClient(it).use { sftp ->
+                        val copyExt = sftp.getExtension(CopyFileExtension::class.java)
+                        assertNotNull("Expected copy-file extension", copyExt)
+                        try {
+                            copyExt.copyFile("/readme.txt", "/copied.txt", false)
+                            fail("Expected copy-file to fail in read-only mode")
+                        } catch (e: SftpException) {
+                            assertEquals(SftpConstants.SSH_FX_PERMISSION_DENIED, e.status)
+                        }
+                        assertFalse(Files.exists(root.resolve("copied.txt")))
+
+                        try {
+                            sftp.setStat("/readme.txt", SftpClient.Attributes().perms(0b110_000_000))
+                            fail("Expected setStat permissions to fail in read-only mode")
+                        } catch (e: SftpException) {
+                            assertEquals(SftpConstants.SSH_FX_PERMISSION_DENIED, e.status)
                         }
                     }
                 }

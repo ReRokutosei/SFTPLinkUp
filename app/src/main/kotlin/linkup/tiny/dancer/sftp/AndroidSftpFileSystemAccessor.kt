@@ -10,7 +10,10 @@ import java.nio.file.LinkOption
 import java.nio.file.OpenOption
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.AclEntry
 import java.nio.file.attribute.FileAttribute
+import java.nio.file.attribute.PosixFilePermission
+import java.security.Principal
 
 /**
  * SFTP filesystem accessor tailored for Android shared storage (/storage/emulated/0):
@@ -57,6 +60,16 @@ class AndroidSftpFileSystemAccessor(
         super.renameFile(subsystem, oldPath, newPath, opts)
     }
 
+    override fun copyFile(
+        subsystem: SftpSubsystemProxy,
+        src: Path,
+        dst: Path,
+        opts: Collection<CopyOption>,
+    ) {
+        checkWritable(dst)
+        super.copyFile(subsystem, src, dst, opts)
+    }
+
     override fun createLink(
         subsystem: SftpSubsystemProxy,
         link: Path,
@@ -84,6 +97,56 @@ class AndroidSftpFileSystemAccessor(
             return
         }
         super.setFileAttribute(subsystem, file, view, attribute, value, *options)
+    }
+
+    override fun setFilePermissions(
+        subsystem: SftpSubsystemProxy,
+        file: Path,
+        perms: Set<PosixFilePermission>?,
+        vararg options: LinkOption,
+    ) {
+        checkWritable(file)
+        // POSIX permission updates are ignored on Android shared storage (FUSE/sdcardfs).
+    }
+
+    override fun setFileOwner(
+        subsystem: SftpSubsystemProxy,
+        file: Path,
+        owner: Principal?,
+        vararg options: LinkOption,
+    ) {
+        checkWritable(file)
+        // Owner updates are ignored on Android shared storage (FUSE/sdcardfs).
+    }
+
+    override fun setGroupOwner(
+        subsystem: SftpSubsystemProxy,
+        file: Path,
+        group: Principal?,
+        vararg options: LinkOption,
+    ) {
+        checkWritable(file)
+        // Group updates are ignored on Android shared storage (FUSE/sdcardfs).
+    }
+
+    override fun setFileAccessControl(
+        subsystem: SftpSubsystemProxy,
+        file: Path,
+        acl: List<AclEntry>?,
+        vararg options: LinkOption,
+    ) {
+        checkWritable(file)
+        // ACL updates are ignored on Android shared storage (FUSE/sdcardfs).
+    }
+
+    override fun applyExtensionFileAttributes(
+        subsystem: SftpSubsystemProxy,
+        file: Path,
+        extensions: Map<String, ByteArray>?,
+        vararg options: LinkOption,
+    ) {
+        checkWritable(file)
+        // Extension attribute updates are ignored on Android shared storage (FUSE/sdcardfs).
     }
 
     private fun checkWritable(path: Path) {

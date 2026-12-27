@@ -60,7 +60,7 @@ class SftpForegroundService : Service() {
         when (intent?.action) {
             ACTION_STOP -> {
                 serviceScope.launch {
-                    stopEngine()
+                    lifecycleMutex.withLock { stopEngineLocked() }
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
@@ -68,13 +68,17 @@ class SftpForegroundService : Service() {
             ACTION_RESTART -> {
                 startForegroundInternal(getString(R.string.notification_starting))
                 serviceScope.launch {
-                    stopEngine()
-                    startEngine()
+                    lifecycleMutex.withLock {
+                        stopEngineLocked()
+                        startEngineLocked()
+                    }
                 }
             }
             else -> {
                 startForegroundInternal(getString(R.string.notification_starting))
-                serviceScope.launch { startEngine() }
+                serviceScope.launch {
+                    lifecycleMutex.withLock { startEngineLocked() }
+                }
             }
         }
         return START_NOT_STICKY
@@ -84,21 +88,29 @@ class SftpForegroundService : Service() {
         cancelIdleStop()
         val current = engine
         engine = null
-        current?.stop()
         releaseLocks()
         if (SftpStateHub.status.value !is SftpServerStatus.Error) {
             SftpStateHub.update(SftpServerStatus.Stopped)
         }
         SftpTileService.requestSync(this)
         serviceScope.cancel()
+        if (current != null) {
+            Thread({
+                runCatching { current.stop() }
+                    .onFailure { Log.w(TAG, "Failed to stop SFTP engine during destroy", it) }
+            }, "sftp-engine-destroy-stop").apply {
+                isDaemon = true
+                start()
+            }
+        }
         super.onDestroy()
     }
 
-    private suspend fun startEngine() = lifecycleMutex.withLock {
-        if (engine != null) return@withLock
+    private fun startEngineLocked() {
+        if (engine != null) return
         if (!Environment.isExternalStorageManager()) {
             failStart(getString(R.string.error_storage_permission_missing))
-            return@withLock
+            return
         }
         if (ContextCompat.checkSelfPermission(
                 this@SftpForegroundService,
@@ -106,7 +118,7 @@ class SftpForegroundService : Service() {
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             failStart(getString(R.string.error_local_network_permission_missing))
-            return@withLock
+            return
         }
 
         val prefs = ServerPrefs(this@SftpForegroundService)
@@ -114,18 +126,19 @@ class SftpForegroundService : Service() {
         val parsedKeys = SshAuthorizedKeys.parse(settings.authorizedKeys)
         if (!settings.passwordAuthEnabled && parsedKeys.keys.isEmpty()) {
             failStart(getString(R.string.error_no_auth_method))
-            return@withLock
+            return
         }
 
         val rootFile = File(settings.rootDir)
         if (!rootFile.isDirectory) {
             failStart(getString(R.string.error_root_missing, settings.rootDir))
-            return@withLock
+            return
         }
 
         SftpStateHub.update(SftpServerStatus.Starting)
         SftpTileService.requestSync(this@SftpForegroundService)
 
+        var startedEngine: SftpServerEngine? = null
         try {
             val hostKeyFile = File(noBackupFilesDir, "sftp_host_key").toPath()
             lateinit var newEngine: SftpServerEngine
@@ -142,26 +155,24 @@ class SftpForegroundService : Service() {
                     homeDir = filesDir.toPath(),
                     readOnly = settings.readOnly,
                 ),
-                onClientsChanged = { clients ->
-                    if (engine === newEngine) {
-                        if (clients.isEmpty()) {
-                            val deadline = Instant.now().plusMillis(IDLE_TIMEOUT_MS)
-                            SftpStateHub.updateClients(clients, idleStopAt = deadline)
-                            scheduleIdleStop(newEngine, deadline)
-                        } else {
-                            SftpStateHub.updateClients(clients, idleStopAt = null)
-                            cancelIdleStop()
-                        }
+                onClientsChanged = clientsCallback@{ clients ->
+                    if (engine !== newEngine) return@clientsCallback
+                    if (clients.isEmpty()) {
+                        val deadline = Instant.now().plusMillis(IDLE_TIMEOUT_MS)
+                        SftpStateHub.updateClients(clients, idleStopAt = deadline)
+                        scheduleIdleStop(newEngine, deadline)
                     } else {
                         SftpStateHub.updateClients(clients, idleStopAt = null)
+                        cancelIdleStop()
                     }
                 },
                 onSessionError = { err ->
                     Log.w(TAG, "SFTP session error: ${err.message}", err)
                 },
             )
-            newEngine.start()
+            startedEngine = newEngine
             engine = newEngine
+            newEngine.start()
             acquireLocks()
 
             val idleDeadline = Instant.now().plusMillis(IDLE_TIMEOUT_MS)
@@ -185,11 +196,17 @@ class SftpForegroundService : Service() {
             Log.i(TAG, "SFTP server started on port ${newEngine.boundPort}")
         } catch (t: Throwable) {
             Log.e(TAG, "Failed to start SFTP server", t)
+            if (startedEngine != null) {
+                if (engine === startedEngine) {
+                    engine = null
+                }
+                runCatching { startedEngine.stop() }
+            }
             failStart(t.message ?: t.javaClass.simpleName)
         }
     }
 
-    private suspend fun stopEngine() = lifecycleMutex.withLock {
+    private fun stopEngineLocked() {
         cancelIdleStop()
         val current = engine
         engine = null
@@ -209,11 +226,7 @@ class SftpForegroundService : Service() {
                     val running = SftpStateHub.status.value as? SftpServerStatus.Running
                     if (engine === targetEngine && running != null && running.activeClients.isEmpty()) {
                         synchronized(idleLock) { idleStopJob = null }
-                        engine = null
-                        targetEngine.stop()
-                        releaseLocks()
-                        SftpStateHub.update(SftpServerStatus.Stopped)
-                        SftpTileService.requestSync(this@SftpForegroundService)
+                        stopEngineLocked()
                         true
                     } else {
                         false
@@ -287,6 +300,9 @@ class SftpForegroundService : Service() {
 
     private fun failStart(reason: String) {
         cancelIdleStop()
+        val current = engine
+        engine = null
+        runCatching { current?.stop() }
         releaseLocks()
         SftpStateHub.update(SftpServerStatus.Error(reason))
         SftpTileService.requestSync(this)
@@ -366,7 +382,16 @@ class SftpForegroundService : Service() {
             val intent = Intent(context, SftpForegroundService::class.java).apply {
                 action = ACTION_STOP
             }
-            context.startService(intent)
+            runCatching {
+                context.startService(intent)
+            }.onFailure { e ->
+                Log.w(TAG, "Failed to deliver stop action; falling back to stopService", e)
+                runCatching {
+                    context.stopService(Intent(context, SftpForegroundService::class.java))
+                }.onFailure { fallbackError ->
+                    Log.w(TAG, "Fallback stopService also failed", fallbackError)
+                }
+            }
         }
 
         fun restart(context: Context) {
