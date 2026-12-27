@@ -1,0 +1,11 @@
+SFTP Link Up
+Copyright 2026 ReRokutosei
+
+Key open-source dependencies:
+- Apache MINA SSHD (https://mina.apache.org/sshd-project/) — Apache License 2.0
+- Miuix (https://github.com/compose-miuix-ui/miuix) — Apache License 2.0
+- eddsa-java (https://github.com/str4d/ed25519-java) — CC0 1.0 Universal
+- SLF4J (https://www.slf4j.org/) — MIT License
+- AndroidX / Jetpack Compose — Apache License 2.0
+
+App icon assets are excluded from the Apache-2.0 License; see ASSETS_LICENSE.md.
