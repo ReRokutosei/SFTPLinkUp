@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.Manifest
 import android.net.wifi.WifiManager
+import android.os.Build
 import android.os.Environment
 import android.os.IBinder
 import android.os.PowerManager
@@ -112,7 +113,8 @@ class SftpForegroundService : Service() {
             failStart(getString(R.string.error_storage_permission_missing))
             return
         }
-        if (ContextCompat.checkSelfPermission(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+            ContextCompat.checkSelfPermission(
                 this@SftpForegroundService,
                 Manifest.permission.ACCESS_LOCAL_NETWORK,
             ) != PackageManager.PERMISSION_GRANTED
