@@ -30,7 +30,7 @@
 ## 界面预览
 
 <div align="center">
-  <img src="images/preview.webp" alt="SFTP Link Up 界面" width="32%">
+  <img src="images/preview_zh.webp" alt="SFTP Link Up 界面" width="32%">
 </div>
 
 ## 系统与权限要求
