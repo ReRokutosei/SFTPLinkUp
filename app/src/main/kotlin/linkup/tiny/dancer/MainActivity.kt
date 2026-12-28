@@ -2,6 +2,7 @@ package linkup.tiny.dancer
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -31,7 +32,9 @@ class MainActivity : ComponentActivity() {
         }
 
     fun requestLocalNetworkPermission() {
-        permissionsLauncher.launch(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+            permissionsLauncher.launch(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK))
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,7 +48,8 @@ class MainActivity : ComponentActivity() {
             ) {
                 add(Manifest.permission.POST_NOTIFICATIONS)
             }
-            if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_LOCAL_NETWORK)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_LOCAL_NETWORK)
                 != PackageManager.PERMISSION_GRANTED
             ) {
                 add(Manifest.permission.ACCESS_LOCAL_NETWORK)

@@ -3,6 +3,7 @@ package linkup.tiny.dancer.ui
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
@@ -123,10 +124,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun checkLocalNetworkPermission(app: Application): Boolean =
-        ContextCompat.checkSelfPermission(
-            app,
-            Manifest.permission.ACCESS_LOCAL_NETWORK,
-        ) == PackageManager.PERMISSION_GRANTED
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+            ContextCompat.checkSelfPermission(
+                app,
+                Manifest.permission.ACCESS_LOCAL_NETWORK,
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
 
     private fun checkBatteryOptimizationIgnored(app: Application): Boolean =
         app.getSystemService(PowerManager::class.java)

@@ -187,7 +187,11 @@ fun SftpMainScreen(
                                     try {
                                         context.startActivity(intent)
                                     } catch (_: ActivityNotFoundException) {
-                                        context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+                                            )
+                                        }
                                     }
                                 },
                             )
@@ -225,7 +229,11 @@ fun SftpMainScreen(
                                     try {
                                         context.startActivity(intent)
                                     } catch (_: ActivityNotFoundException) {
-                                        context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                                            )
+                                        }
                                     }
                                 },
                             )
