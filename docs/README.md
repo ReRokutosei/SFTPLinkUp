@@ -17,17 +17,14 @@ Minimal local-LAN SFTP server for Android built with Kotlin, Jetpack Compose, [M
 
 ## Features
 
-- Persistent Ed25519 host key (`noBackupFilesDir/sftp_host_key`)
-- Password and OpenSSH public key authentication (key-only mode hides the password field)
-- Exact second-precision `mtime` preservation (avoids GNOME GVFS FTP timezone bugs)
-- Optional read-only mode (blocks upload, mkdir, rename, and delete)
-- `specialUse` foreground service notification with Stop action and Quick Settings tile
-- Runtime `PARTIAL_WAKE_LOCK` + `WifiLock(WIFI_MODE_FULL_LOW_LATENCY)` held only while running (no autostart)
-- Auto-stops after 5 minutes with no active connections, with a live countdown in the Clients card
-- Tap-to-copy LAN endpoints prioritizing wireless debugging hotspots (`192.168.50.*`) and Wi-Fi interfaces
-- Info dialog with engine version, copyable host key fingerprint, and icon attribution
+- Persistent Ed25519 host key.
+- Password and OpenSSH public key authentication.
+- Optional read-only mode blocking uploads, directory creation, renames, and deletions.
+- Foreground service notification with a Stop action, plus a Quick Settings tile.
+- Holds wake and low-latency Wi-Fi locks strictly while running, with no autostart.
+- Auto-stops after 5 minutes without active connections.
 
-## Screenshots
+## UI Preview
 
 <div align="center">
   <img src="images/preview_en.webp" alt="SFTP Link Up UI" width="32%">
@@ -35,37 +32,34 @@ Minimal local-LAN SFTP server for Android built with Kotlin, Jetpack Compose, [M
 
 ## Requirements
 
-On Android 17 (`targetSdk = 37`), grant:
-
-- **All files access** (`MANAGE_EXTERNAL_STORAGE`)
-- **Local network access** (`ACCESS_LOCAL_NETWORK`)
-- Optional: **Ignore battery optimization** (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`)
+- Android 14+
+- All files access permission.
+- Local network access permission on Android 17 and later.
+- Optional battery optimization exemption to prevent background interruptions.
 
 ## Security Note
 
-Intended for trusted local networks only. Prefer SSH public key authentication (with password login disabled) or a strong random password, and keep read-only mode enabled when you only need to pull files.
+Use only on trusted local networks. Prefer SSH public key authentication with password login disabled or a strong random password, and keep read-only mode enabled when only pulling files.
 
-## Build
+## Building from Source
 
-Requires Android SDK 37.2 and JDK 21.
+Building requires JDK 21, Android SDK 37.2, and Gradle Wrapper.
 
 ```bash
-# Run unit tests (real end-to-end SFTP tests on localhost) and build debug APK
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
-
-# Build signed release APK (requires gitignored store.properties and release.jks)
 ./gradlew :app:assembleRelease
 ```
+
+Release builds enable R8 code and resource shrinking with `-dontobfuscate`, reading optional signing credentials from a gitignored `store.properties`.
 
 ## Connecting from Linux
 
 ```bash
 sftp -P 2222 linkup@<phone-ip>
-# or mount directly in GNOME Files (Nautilus):
 nautilus sftp://linkup@<phone-ip>:2222
 ```
 
-## License
+## License and Attributions
 
-- Source code: [Apache License 2.0](../LICENSE) (see also [NOTICE](../NOTICE)).
-- App icon (`link_2102743`, Designed by Magnific): **excluded** from the Apache-2.0 License; see [ASSETS_LICENSE.md](../ASSETS_LICENSE.md).
+- **Source Code**: Licensed under [Apache License 2.0](../LICENSE). See [NOTICE](../NOTICE).
+- **Application Icon**: `link_2102743`, designed by Magnific, excluded from the Apache 2.0 license. See [ASSETS_LICENSE.md](../ASSETS_LICENSE.md) for details.

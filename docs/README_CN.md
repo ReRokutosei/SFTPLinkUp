@@ -2,7 +2,7 @@
 
 # SFTP Link Up
 
-精简的 Android 局域网 SFTP 服务端，基于 Kotlin、Jetpack Compose、[Miuix](https://github.com/compose-miuix-ui/miuix) 与 Apache MINA SSHD 构建。
+精简的 Android 局域网 SFTP 服务端，基于 Kotlin、Jetpack Compose、[Miuix](https://github.com/compose-miuix-ui/miuix) 和 Apache MINA SSHD 构建。
 
 <p>
   <img alt="Release" src="https://img.shields.io/github/v/release/ReRokutosei/SFTPLinkUp?style=for-the-badge" />
@@ -15,17 +15,14 @@
 
 </div>
 
-## 主要功能
+## 功能
 
-- 持久化 Ed25519 主机密钥（`noBackupFilesDir/sftp_host_key`）
-- 支持密码与 OpenSSH 公钥认证（关闭密码登录时自动隐藏密码栏，仅限公钥）
-- 精确保持秒级 `mtime` 修改时间（避免 GNOME GVFS FTP 时区偏移问题）
-- 可选只读模式（阻止上传、新建目录、重命名与删除）
-- `specialUse` 前台服务通知（含停止按钮）与快捷设置磁贴
-- 仅在运行期间持有 `PARTIAL_WAKE_LOCK` + `WifiLock(WIFI_MODE_FULL_LOW_LATENCY)`（无自启动）
-- 无活跃连接 5 分钟后自动停止，并在连接卡片内实时倒计时
-- 轻触复制局域网地址，优先排列无线调试热点（`192.168.50.*`）与 Wi-Fi 网卡
-- 信息弹窗展示引擎版本、可复制的主机指纹与图标署名
+- 持久化保存 Ed25519 主机密钥。
+- 支持密码和 OpenSSH 公钥认证。
+- 支持只读模式，阻止远程上传、新建目录、重命名和删除。
+- 提供带停止按钮的前台服务通知和系统快捷设置磁贴。
+- 仅在运行期间持有休眠锁和低延迟 Wi-Fi 锁，无自启动行为。
+- 连续 5 分钟无活跃连接时自动停止。
 
 ## 界面预览
 
@@ -33,39 +30,36 @@
   <img src="images/preview_zh.webp" alt="SFTP Link Up 界面" width="32%">
 </div>
 
-## 系统与权限要求
+## 系统要求
 
-在 Android 17（`targetSdk = 37`）上需要授予：
-
-- **所有文件访问权限**（`MANAGE_EXTERNAL_STORAGE`）
-- **局域网访问权限**（`ACCESS_LOCAL_NETWORK`）
-- 可选：**忽略电池优化**（`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`）
+- Android 14+
+- 需要授予所有文件访问权限。
+- 在 Android 17 及以上系统上，需额外授予局域网访问权限。
+- 可选授予忽略电池优化权限以降低后台中断。
 
 ## 安全提示
 
-仅推荐在可信局域网内使用。建议优先开启 SSH 公钥认证（关闭密码登录）或使用随机强密码；仅需读取文件时请保持只读模式开启。
+仅建议在可信局域网内使用。优先启用 SSH 公钥认证并关闭密码登录，或使用随机强密码；仅需读取文件时请开启只读模式。
 
-## 构建
+## 从源码构建
 
-需要 Android SDK 37.2 与 JDK 21。
+构建需要 JDK 21、Android SDK 37.2、Gradle Wrapper。
 
 ```bash
-# 运行真实端到端 localhost 单元测试并构建 Debug APK
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
-
-# 构建签名 Release APK（需配置被忽略的 store.properties 与 release.jks）
 ./gradlew :app:assembleRelease
 ```
+
+Release 构建启用 R8 代码和资源压缩并保留 `-dontobfuscate`，本地签名读取未跟踪的 `store.properties`。
 
 ## 从 Linux 连接
 
 ```bash
 sftp -P 2222 linkup@<phone-ip>
-# 或直接在 GNOME 文件管理器（Nautilus）中挂载：
 nautilus sftp://linkup@<phone-ip>:2222
 ```
 
-## 许可证
+## 许可证和版权声明
 
-- 源代码：**Apache License 2.0**（见 [LICENSE](../LICENSE) 与 [NOTICE](../NOTICE)）。
-- 应用图标（`link_2102743`，**Designed by Magnific**）：**不包含**在 Apache-2.0 许可证范围内，详见 [ASSETS_LICENSE.md](../ASSETS_LICENSE.md)。
+- **源代码**：采用 [Apache License 2.0](../LICENSE) 开源，另见 [NOTICE](../NOTICE)。
+- **应用图标**：`link_2102743`，由 Magnific 设计，不包含在 Apache 2.0 许可范围内，详见 [ASSETS_LICENSE.md](../ASSETS_LICENSE.md)。
