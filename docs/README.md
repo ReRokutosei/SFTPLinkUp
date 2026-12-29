@@ -62,4 +62,5 @@ nautilus sftp://linkup@<phone-ip>:2222
 ## License and Attributions
 
 - **Source Code**: Licensed under [Apache License 2.0](../LICENSE). See [NOTICE](../NOTICE).
+- **Dependencies**: [Apache MINA SSHD](https://github.com/apache/mina-sshd) under Apache License 2.0, [EdDSA-Java](https://github.com/str4d/ed25519-java) under CC0 1.0, [SLF4J](https://github.com/qos-ch/slf4j) under MIT License, and [Miuix](https://github.com/compose-miuix-ui/miuix), Kotlin, `kotlinx.coroutines`, and AndroidX / Jetpack Compose under Apache License 2.0.
 - **Application Icon**: `link_2102743`, designed by Magnific, excluded from the Apache 2.0 license. See [ASSETS_LICENSE.md](../ASSETS_LICENSE.md) for details.

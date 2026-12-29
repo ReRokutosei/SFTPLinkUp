@@ -62,4 +62,5 @@ nautilus sftp://linkup@<phone-ip>:2222
 ## 许可证和版权声明
 
 - **源代码**：采用 [Apache License 2.0](../LICENSE) 开源，另见 [NOTICE](../NOTICE)。
+- **依赖**：[Apache MINA SSHD](https://github.com/apache/mina-sshd) 采用 Apache License 2.0，[EdDSA-Java](https://github.com/str4d/ed25519-java) 采用 CC0 1.0，[SLF4J](https://github.com/qos-ch/slf4j) 采用 MIT License，[Miuix](https://github.com/compose-miuix-ui/miuix)、Kotlin、`kotlinx.coroutines` 和 AndroidX / Jetpack Compose 均采用 Apache License 2.0。
 - **应用图标**：`link_2102743`，由 Magnific 设计，不包含在 Apache 2.0 许可范围内，详见 [ASSETS_LICENSE.md](../ASSETS_LICENSE.md)。
